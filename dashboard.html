@@ -1,0 +1,659 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>客户管理后台 — 石在</title>
+    <style>
+        /* ========== 基础重置 ========== */
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif;
+            background: #f5f7fa;
+            color: #333;
+            height: 100vh;
+            display: flex;
+        }
+
+        /* ========== 左侧菜单 ========== */
+        .sidebar {
+            width: 220px;
+            background: #1e293b;
+            color: #fff;
+            display: flex;
+            flex-direction: column;
+            flex-shrink: 0;
+        }
+
+        .sidebar-logo {
+            padding: 24px 20px;
+            font-size: 1.2rem;
+            font-weight: 700;
+            border-bottom: 1px solid #334155;
+            letter-spacing: 0.05em;
+        }
+
+        .sidebar-menu {
+            list-style: none;
+            padding: 12px 0;
+            flex: 1;
+        }
+
+        .sidebar-menu li {
+            padding: 12px 20px;
+            cursor: pointer;
+            font-size: 0.95rem;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            transition: background 0.15s;
+            color: #94a3b8;
+        }
+
+        .sidebar-menu li:hover {
+            background: #334155;
+            color: #fff;
+        }
+
+        .sidebar-menu li.active {
+            background: #3b82f6;
+            color: #fff;
+        }
+
+        .sidebar-footer {
+            padding: 16px 20px;
+            font-size: 0.8rem;
+            color: #64748b;
+            border-top: 1px solid #334155;
+        }
+
+        /* ========== 右侧主区域 ========== */
+        .main {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        /* 顶栏 */
+        .topbar {
+            height: 60px;
+            background: #fff;
+            border-bottom: 1px solid #e2e8f0;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 28px;
+            flex-shrink: 0;
+        }
+
+        .topbar h2 {
+            font-size: 1.1rem;
+            font-weight: 600;
+        }
+
+        .topbar-user {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.9rem;
+            color: #64748b;
+        }
+
+        .topbar-avatar {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            background: #3b82f6;
+            color: #fff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.85rem;
+            font-weight: 600;
+        }
+
+        /* 内容区 */
+        .content {
+            flex: 1;
+            padding: 24px 28px;
+            overflow-y: auto;
+        }
+
+        /* ========== 视图：隐藏/显示 ========== */
+        .view { display: none; }
+        .view.active { display: block; }
+
+        /* ========== 客户列表 ========== */
+        .toolbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+        }
+
+        .toolbar-left {
+            font-size: 0.9rem;
+            color: #64748b;
+        }
+
+        .btn {
+            padding: 8px 18px;
+            border: none;
+            border-radius: 6px;
+            font-size: 0.9rem;
+            cursor: pointer;
+            transition: background 0.15s;
+        }
+
+        .btn-primary {
+            background: #3b82f6;
+            color: #fff;
+        }
+
+        .btn-primary:hover {
+            background: #2563eb;
+        }
+
+        .btn-secondary {
+            background: #e2e8f0;
+            color: #475569;
+        }
+
+        .btn-secondary:hover {
+            background: #cbd5e1;
+        }
+
+        /* 表格 */
+        .table-wrapper {
+            background: #fff;
+            border-radius: 8px;
+            border: 1px solid #e2e8f0;
+            overflow: hidden;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th, td {
+            text-align: left;
+            padding: 12px 16px;
+            font-size: 0.9rem;
+        }
+
+        th {
+            background: #f8fafc;
+            color: #64748b;
+            font-weight: 600;
+            border-bottom: 1px solid #e2e8f0;
+        }
+
+        tr:not(:last-child) td {
+            border-bottom: 1px solid #f1f5f9;
+        }
+
+        tr:hover td {
+            background: #f8fafc;
+        }
+
+        .link {
+            color: #3b82f6;
+            cursor: pointer;
+            text-decoration: none;
+        }
+
+        .link:hover {
+            text-decoration: underline;
+        }
+
+        /* 状态标签 */
+        .badge {
+            display: inline-block;
+            padding: 2px 10px;
+            border-radius: 999px;
+            font-size: 0.8rem;
+            font-weight: 500;
+        }
+
+        .badge-green  { background: #dcfce7; color: #16a34a; }
+        .badge-yellow { background: #fef9c3; color: #ca8a04; }
+        .badge-gray   { background: #f1f5f9; color: #64748b; }
+
+        /* ========== 表单（新增客户） ========== */
+        .form-card {
+            background: #fff;
+            border-radius: 8px;
+            border: 1px solid #e2e8f0;
+            padding: 28px;
+            max-width: 560px;
+        }
+
+        .form-group {
+            margin-bottom: 18px;
+        }
+
+        .form-group label {
+            display: block;
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: #475569;
+            margin-bottom: 6px;
+        }
+
+        .form-group input,
+        .form-group select,
+        .form-group textarea {
+            width: 100%;
+            padding: 9px 12px;
+            border: 1px solid #e2e8f0;
+            border-radius: 6px;
+            font-size: 0.9rem;
+            font-family: inherit;
+            outline: none;
+            transition: border-color 0.15s;
+        }
+
+        .form-group input:focus,
+        .form-group select:focus,
+        .form-group textarea:focus {
+            border-color: #3b82f6;
+        }
+
+        .form-actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 24px;
+        }
+
+        /* ========== 客户详情 ========== */
+        .detail-card {
+            background: #fff;
+            border-radius: 8px;
+            border: 1px solid #e2e8f0;
+            padding: 28px;
+            max-width: 600px;
+        }
+
+        .detail-header {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            margin-bottom: 24px;
+            padding-bottom: 20px;
+            border-bottom: 1px solid #f1f5f9;
+        }
+
+        .detail-avatar {
+            width: 56px;
+            height: 56px;
+            border-radius: 50%;
+            background: #3b82f6;
+            color: #fff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.3rem;
+            font-weight: 700;
+            flex-shrink: 0;
+        }
+
+        .detail-name {
+            font-size: 1.25rem;
+            font-weight: 700;
+        }
+
+        .detail-company {
+            font-size: 0.9rem;
+            color: #64748b;
+        }
+
+        .detail-row {
+            display: flex;
+            padding: 10px 0;
+            font-size: 0.9rem;
+        }
+
+        .detail-label {
+            width: 100px;
+            color: #94a3b8;
+            flex-shrink: 0;
+        }
+
+        .detail-value {
+            color: #334155;
+        }
+
+        .detail-back {
+            margin-top: 24px;
+        }
+
+        /* ========== 搜索框 ========== */
+        .search-input {
+            padding: 8px 12px;
+            border: 1px solid #e2e8f0;
+            border-radius: 6px;
+            font-size: 0.9rem;
+            width: 240px;
+            outline: none;
+        }
+
+        .search-input:focus {
+            border-color: #3b82f6;
+        }
+
+        /* ========== 提示 ========== */
+        .toast {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: #16a34a;
+            color: #fff;
+            padding: 12px 20px;
+            border-radius: 8px;
+            font-size: 0.9rem;
+            opacity: 0;
+            transition: opacity 0.3s;
+            z-index: 999;
+        }
+
+        .toast.show { opacity: 1; }
+    </style>
+</head>
+<body>
+
+<!-- ====== 左侧菜单 ====== -->
+<div class="sidebar">
+    <div class="sidebar-logo">石在 CRM</div>
+    <ul class="sidebar-menu">
+        <li class="active" onclick="showView('list')">
+            <span>📋</span> 客户列表
+        </li>
+        <li onclick="showView('add')">
+            <span>➕</span> 新增客户
+        </li>
+    </ul>
+    <div class="sidebar-footer">v0.1 原型版本</div>
+</div>
+
+<!-- ====== 右侧主区域 ====== -->
+<div class="main">
+
+    <!-- 顶栏 -->
+    <div class="topbar">
+        <h2 id="pageTitle">客户列表</h2>
+        <div class="topbar-user">
+            <span>管理员</span>
+            <div class="topbar-avatar">管</div>
+        </div>
+    </div>
+
+    <!-- 内容区 -->
+    <div class="content">
+
+        <!-- ===== 视图1：客户列表 ===== -->
+        <div id="viewList" class="view active">
+            <div class="toolbar">
+                <div class="toolbar-left">
+                    <input type="text" class="search-input" placeholder="搜索客户姓名或公司..." oninput="filterCustomers(this.value)">
+                </div>
+                <button class="btn btn-primary" onclick="showView('add')">+ 新增客户</button>
+            </div>
+            <div class="table-wrapper">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>姓名</th>
+                            <th>公司</th>
+                            <th>电话</th>
+                            <th>状态</th>
+                            <th>创建时间</th>
+                            <th>操作</th>
+                        </tr>
+                    </thead>
+                    <tbody id="customerTableBody">
+                        <!-- JS 动态渲染 -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- ===== 视图2：新增客户 ===== -->
+        <div id="viewAdd" class="view">
+            <div class="form-card">
+                <h3 style="margin-bottom: 20px; font-size: 1.05rem;">填写客户信息</h3>
+                <div class="form-group">
+                    <label>姓名 *</label>
+                    <input type="text" id="formName" placeholder="请输入客户姓名">
+                </div>
+                <div class="form-group">
+                    <label>公司</label>
+                    <input type="text" id="formCompany" placeholder="请输入公司名称">
+                </div>
+                <div class="form-group">
+                    <label>电话</label>
+                    <input type="text" id="formPhone" placeholder="请输入联系电话">
+                </div>
+                <div class="form-group">
+                    <label>邮箱</label>
+                    <input type="email" id="formEmail" placeholder="请输入邮箱地址">
+                </div>
+                <div class="form-group">
+                    <label>状态</label>
+                    <select id="formStatus">
+                        <option value="潜在客户">潜在客户</option>
+                        <option value="意向客户">意向客户</option>
+                        <option value="成交客户">成交客户</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>备注</label>
+                    <textarea id="formNote" rows="3" placeholder="备注信息（选填）"></textarea>
+                </div>
+                <div class="form-actions">
+                    <button class="btn btn-primary" onclick="addCustomer()">保存</button>
+                    <button class="btn btn-secondary" onclick="showView('list')">取消</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- ===== 视图3：客户详情 ===== -->
+        <div id="viewDetail" class="view">
+            <div class="detail-card" id="detailContent">
+                <!-- JS 动态渲染 -->
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<!-- 提示条 -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ========================================
+// 假数据：客户列表
+// 你可以在这里修改、添加客户数据
+// ========================================
+var customers = [
+    { id: 1, name: "张三",   company: "北京科技有限公司",   phone: "138-0001-0001", email: "zhangsan@example.com",  status: "成交客户", note: "老客户，合作多年",     createdAt: "2025-12-01" },
+    { id: 2, name: "李思思", company: "上海数据科技",       phone: "139-0002-0002", email: "lisisi@example.com",    status: "意向客户", note: "对产品很感兴趣",     createdAt: "2026-01-15" },
+    { id: 3, name: "王小明", company: "深圳智能科技",       phone: "136-0003-0003", email: "wangxm@example.com",    status: "潜在客户", note: "展会上认识的",       createdAt: "2026-02-20" },
+    { id: 4, name: "赵丽",   company: "杭州电子商务",       phone: "137-0004-0004", email: "zhaoli@example.com",    status: "成交客户", note: "年度合同已签",       createdAt: "2025-11-10" },
+    { id: 5, name: "陈伟",   company: "广州贸易公司",       phone: "135-0005-0005", email: "chenwei@example.com",   status: "意向客户", note: "等待报价确认",       createdAt: "2026-03-01" },
+    { id: 6, name: "刘芳",   company: "成都软件开发",       phone: "188-0006-0006", email: "liufang@example.com",   status: "潜在客户", note: "朋友推荐过来的",     createdAt: "2026-03-10" },
+];
+
+// 下一个 ID
+var nextId = 7;
+
+// ========================================
+// 视图切换
+// ========================================
+function showView(viewName) {
+    // 隐藏所有视图
+    document.querySelectorAll('.view').forEach(function(v) {
+        v.classList.remove('active');
+    });
+
+    // 更新侧栏高亮
+    document.querySelectorAll('.sidebar-menu li').forEach(function(li) {
+        li.classList.remove('active');
+    });
+
+    if (viewName === 'list') {
+        document.getElementById('viewList').classList.add('active');
+        document.getElementById('pageTitle').textContent = '客户列表';
+        document.querySelectorAll('.sidebar-menu li')[0].classList.add('active');
+        renderTable(customers);
+    } else if (viewName === 'add') {
+        document.getElementById('viewAdd').classList.add('active');
+        document.getElementById('pageTitle').textContent = '新增客户';
+        document.querySelectorAll('.sidebar-menu li')[1].classList.add('active');
+        clearForm();
+    } else if (viewName === 'detail') {
+        document.getElementById('viewDetail').classList.add('active');
+        document.getElementById('pageTitle').textContent = '客户详情';
+    }
+}
+
+// ========================================
+// 渲染客户列表表格
+// ========================================
+function renderTable(data) {
+    var tbody = document.getElementById('customerTableBody');
+    if (data.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:#94a3b8;padding:40px;">暂无客户数据</td></tr>';
+        return;
+    }
+
+    var html = '';
+    for (var i = 0; i < data.length; i++) {
+        var c = data[i];
+        var badgeClass = 'badge-gray';
+        if (c.status === '成交客户') badgeClass = 'badge-green';
+        if (c.status === '意向客户') badgeClass = 'badge-yellow';
+
+        html += '<tr>' +
+            '<td><span class="link" onclick="showDetail(' + c.id + ')">' + c.name + '</span></td>' +
+            '<td>' + c.company + '</td>' +
+            '<td>' + c.phone + '</td>' +
+            '<td><span class="badge ' + badgeClass + '">' + c.status + '</span></td>' +
+            '<td>' + c.createdAt + '</td>' +
+            '<td><span class="link" onclick="showDetail(' + c.id + ')">查看</span></td>' +
+            '</tr>';
+    }
+    tbody.innerHTML = html;
+}
+
+// ========================================
+// 搜索过滤
+// ========================================
+function filterCustomers(keyword) {
+    keyword = keyword.trim().toLowerCase();
+    if (!keyword) {
+        renderTable(customers);
+        return;
+    }
+    var filtered = customers.filter(function(c) {
+        return c.name.toLowerCase().indexOf(keyword) !== -1 ||
+               c.company.toLowerCase().indexOf(keyword) !== -1;
+    });
+    renderTable(filtered);
+}
+
+// ========================================
+// 显示客户详情
+// ========================================
+function showDetail(id) {
+    var c = null;
+    for (var i = 0; i < customers.length; i++) {
+        if (customers[i].id === id) { c = customers[i]; break; }
+    }
+    if (!c) return;
+
+    var badgeClass = 'badge-gray';
+    if (c.status === '成交客户') badgeClass = 'badge-green';
+    if (c.status === '意向客户') badgeClass = 'badge-yellow';
+
+    var html =
+        '<div class="detail-header">' +
+            '<div class="detail-avatar">' + c.name.charAt(0) + '</div>' +
+            '<div>' +
+                '<div class="detail-name">' + c.name + '</div>' +
+                '<div class="detail-company">' + c.company + '</div>' +
+            '</div>' +
+        '</div>' +
+        '<div class="detail-row"><div class="detail-label">电话</div><div class="detail-value">' + c.phone + '</div></div>' +
+        '<div class="detail-row"><div class="detail-label">邮箱</div><div class="detail-value">' + c.email + '</div></div>' +
+        '<div class="detail-row"><div class="detail-label">状态</div><div class="detail-value"><span class="badge ' + badgeClass + '">' + c.status + '</span></div></div>' +
+        '<div class="detail-row"><div class="detail-label">创建时间</div><div class="detail-value">' + c.createdAt + '</div></div>' +
+        '<div class="detail-row"><div class="detail-label">备注</div><div class="detail-value">' + (c.note || '无') + '</div></div>' +
+        '<div class="detail-back"><button class="btn btn-secondary" onclick="showView(\'list\')">← 返回列表</button></div>';
+
+    document.getElementById('detailContent').innerHTML = html;
+    showView('detail');
+}
+
+// ========================================
+// 新增客户
+// ========================================
+function addCustomer() {
+    var name = document.getElementById('formName').value.trim();
+    if (!name) {
+        showToast('请输入客户姓名');
+        return;
+    }
+
+    var today = new Date();
+    var dateStr = today.getFullYear() + '-' +
+        String(today.getMonth() + 1).padStart(2, '0') + '-' +
+        String(today.getDate()).padStart(2, '0');
+
+    customers.push({
+        id: nextId++,
+        name: name,
+        company: document.getElementById('formCompany').value.trim() || '未填写',
+        phone: document.getElementById('formPhone').value.trim() || '未填写',
+        email: document.getElementById('formEmail').value.trim() || '未填写',
+        status: document.getElementById('formStatus').value,
+        note: document.getElementById('formNote').value.trim(),
+        createdAt: dateStr
+    });
+
+    showToast('客户 "' + name + '" 添加成功！');
+    showView('list');
+}
+
+// ========================================
+// 清空表单
+// ========================================
+function clearForm() {
+    document.getElementById('formName').value = '';
+    document.getElementById('formCompany').value = '';
+    document.getElementById('formPhone').value = '';
+    document.getElementById('formEmail').value = '';
+    document.getElementById('formStatus').value = '潜在客户';
+    document.getElementById('formNote').value = '';
+}
+
+// ========================================
+// 提示条
+// ========================================
+function showToast(msg) {
+    var el = document.getElementById('toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    setTimeout(function() { el.classList.remove('show'); }, 2000);
+}
+
+// ========================================
+// 页面加载时，渲染表格
+// ========================================
+renderTable(customers);
+</script>
+
+</body>
+</html>
